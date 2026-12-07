@@ -32,9 +32,8 @@ in `self_test()`.
 
 from __future__ import annotations
 
-# --------------------------------------------------------------------------- #
-#  Standard DES tables (1-indexed bit positions, bit 1 = MSB)                  #
-# --------------------------------------------------------------------------- #
+
+#  Standard DES tables (1-indexed bit positions, bit 1 = MSB)
 
 # Initial Permutation: 64 -> 64
 IP = [
@@ -152,9 +151,7 @@ S_BOXES = [
 ]
 
 
-# --------------------------------------------------------------------------- #
-#  Generic permutation helpers                                                #
-# --------------------------------------------------------------------------- #
+#  Generic permutation helpers
 
 def permute_bitwise(value: int, table: list[int], in_bits: int) -> int:
     """Reference (slow) permutation: output bit k = input bit table[k].
@@ -218,9 +215,7 @@ permuted_choice_1 = _make_permuter(PC1, 64)
 permuted_choice_2 = _make_permuter(PC2, 56)
 
 
-# --------------------------------------------------------------------------- #
-#  S-box substitution                                                          #
-# --------------------------------------------------------------------------- #
+#  S-box substitution
 
 def _flatten_sbox(box):
     """Index an S-box directly by its 6-bit input b1..b6.
@@ -247,9 +242,7 @@ def sbox_substitution(x48: int) -> int:
     return out
 
 
-# --------------------------------------------------------------------------- #
-#  Round function f and key schedule                                           #
-# --------------------------------------------------------------------------- #
+#  Round function f and key schedule
 
 def feistel_f(r32: int, subkey48: int) -> int:
     """DES round function f(R, K) = P( S( E(R) XOR K ) )."""
@@ -277,9 +270,7 @@ def key_schedule(key64: int) -> list[int]:
     return subkeys
 
 
-# --------------------------------------------------------------------------- #
-#  Block encryption / decryption                                               #
-# --------------------------------------------------------------------------- #
+#  Block encryption / decryption
 
 def des_block(block64: int, subkeys: list[int]) -> int:
     """Run one 64-bit block through DES with the given subkey order.
@@ -308,9 +299,7 @@ def des_block_trace(block64: int, subkeys: list[int]) -> list[tuple]:
     return rows
 
 
-# --------------------------------------------------------------------------- #
-#  Fast bulk path (same algorithm, lookups inlined for speed in CPython)       #
-# --------------------------------------------------------------------------- #
+#  Fast bulk path (same algorithm, lookups inlined for speed in CPython)
 
 def _crypt_blocks(data: bytes, subkeys: list[int]) -> bytes:
     """Process len(data)/8 blocks in ECB order. Used by encrypt()/decrypt().
@@ -353,9 +342,7 @@ def _crypt_blocks(data: bytes, subkeys: list[int]) -> bytes:
     return bytes(out)
 
 
-# --------------------------------------------------------------------------- #
-#  Public API: byte strings, ECB mode, PKCS#7 padding                         #
-# --------------------------------------------------------------------------- #
+#  Public API: byte strings, ECB mode, PKCS#7 padding
 
 BLOCK_SIZE = 8
 
@@ -400,9 +387,7 @@ class DES:
         return pkcs7_unpad(data) if pad else data
 
 
-# --------------------------------------------------------------------------- #
-#  Self test                                                                   #
-# --------------------------------------------------------------------------- #
+#  Self test
 
 def self_test() -> None:
     import os
