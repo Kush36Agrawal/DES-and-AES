@@ -1,5 +1,5 @@
-# Part 6 - frequency analysis attack on Caesar cipher and on DES
-# text: Alice's Adventures in Wonderland (Project Gutenberg #11)
+# part 6 - frequency analysis attack on Caesar cipher and on DES
+# text we used: Alice's Adventures in Wonderland (Project Gutenberg #11)
 
 import math
 import sys
@@ -73,7 +73,7 @@ def chi2_uniform(data):
     return sum((c[b] - e) ** 2 / e for b in range(256))
 
 
-# ---------------- Caesar ----------------
+#  caesar
 text = open(TEXT_FILE, encoding="utf-8").read()
 n_letters = sum(count_letters(text))
 print("text:", TEXT_FILE, len(text), "chars,", n_letters, "letters")
@@ -97,7 +97,7 @@ correct = sum(1 for a, b in zip(recovered, text) if a == b and a.isalpha())
 print("recovered letters: %d/%d = %.2f%%" % (correct, n_letters, 100 * correct / n_letters))
 print("decrypted:", recovered[:100].replace("\n", " "))
 
-# ---------------- DES ----------------
+# DES 
 plain = text.encode("utf-8")
 d = des.DES(DES_KEY)
 ct = d.encrypt(plain)  # ECB + PKCS7 padding
@@ -112,7 +112,7 @@ print("entropy: plain %.3f  cipher %.3f bits/byte" % (entropy(plain), entropy(ct
 print("chi2 vs uniform: plain %.0f  cipher %.1f  (df=255, crit. 293.2)" % (
     chi2_uniform(plain), chi2_uniform(ct)))
 
-# same idea as before: map most common cipher byte -> most common plain byte etc.
+# here i used same idea as before with map most common cipher byte to most common plain byte etc
 c_rank = [b for b, _ in Counter(ct).most_common()]
 p_rank = [b for b, _ in Counter(plain).most_common()]
 mapping = {b: (p_rank[i] if i < len(p_rank) else 0) for i, b in enumerate(c_rank)}
@@ -132,7 +132,7 @@ pblocks = Counter(padded[i:i + 8] for i in range(0, len(padded), 8))
 print("most repeated:", [(b.decode(), n) for b, n in pblocks.most_common(3)])
 print("chi2 vs uniform with unique blocks only: %.1f" % chi2_uniform(b"".join(set(blocks))))
 
-# ---------------- plots ----------------
+# plots
 x = range(26)
 plt.figure(figsize=(10, 4.5))
 plt.bar([i - 0.2 for i in x], [100 * c / n_letters for c in p_counts], 0.4, label="plaintext")
