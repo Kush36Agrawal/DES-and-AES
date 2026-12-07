@@ -1,0 +1,19 @@
+text: alice.txt 144395 chars, 107685 letters
+
+ciphertext: [Hspjl'z Hkcluabylz pu Dvuklyshuk if Sldpz Jhyyvss 1865]  JOHWALY P. Kvdu aol Yhiipa-Ovsl  Hspjl dhz
+most common cipher letter: L -> key guess 7
+chi2 attack -> key = 7  chi2 = 1309.3  (2nd best: 416534.9 )
+recovered letters: 107685/107685 = 100.00%
+decrypted: [Alice's Adventures in Wonderland by Lewis Carroll 1865]  CHAPTER I. Down the Rabbit-Hole  Alice was
+
+DES ciphertext: 144400 bytes
+distinct bytes:  plain 73  cipher 256
+most common byte: plain 17.35%  cipher 0.46%
+entropy: plain 4.546  cipher 7.998 bits/byte
+chi2 vs uniform: plain 2287725  cipher 421.5  (df=255, crit. 293.2)
+rank matching attack: 0.41% bytes correct (random = 0.39%)
+caesar attack on DES output: best chi2 = 153494 (vs 1309 for caesar)
+
+repeated blocks (ECB): 2423 of 18050
+most repeated: [('aid the ', 29), (' said th', 27), ('said the', 26)]
+chi2 vs uniform with unique blocks only: 256.0
