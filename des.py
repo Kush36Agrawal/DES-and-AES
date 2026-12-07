@@ -25,15 +25,13 @@ Speed note
 A naive bit-by-bit permutation (loop over 64 positions) is very slow in Python.
 Each permutation table is therefore compiled once, at import time, into
 byte-indexed lookup tables: the output is the OR of one lookup per input byte.
-This is the *same* permutation, just evaluated 8 bits at a time. The slow,
-literal version (`permute_bitwise`) is kept and checked against the fast one
-in `self_test()`.
+This is the same permutation, just evaluated 8 bits at a time. The slow,
+literal version (permute_bitwise) is kept and checked against the fast one
+in self_test().
 """
 
-from __future__ import annotations
 
-
-#  Standard DES tables (1-indexed bit positions, bit 1 = MSB)
+# Standard DES tables (1-indexed bit positions, bit 1 = MSB)
 
 # Initial Permutation: 64 -> 64
 IP = [
@@ -151,7 +149,7 @@ S_BOXES = [
 ]
 
 
-#  Generic permutation helpers
+# Generic permutation helpers
 
 def permute_bitwise(value: int, table: list[int], in_bits: int) -> int:
     """Reference (slow) permutation: output bit k = input bit table[k].
@@ -167,8 +165,8 @@ def permute_bitwise(value: int, table: list[int], in_bits: int) -> int:
 def _compile_permutation(table: list[int], in_bits: int):
     """Turn a permutation table into per-input-byte lookup tables.
 
-    Returns a list of (shift, lut) pairs. For an input x, the permuted output
-    is  OR over pairs of  lut[(x >> shift) & 0xFF].
+    Returns a list of (shift, mask, lut) tuples. For an input x, the permuted
+    output is the OR of lut[(x >> shift) & mask] over all the tuples.
     Each lut[v] holds the output bits produced by input byte value v alone.
     Works for in_bits that are a multiple of 4 (pads the last chunk if 28/56).
     """
@@ -193,29 +191,48 @@ def _compile_permutation(table: list[int], in_bits: int):
     return pairs
 
 
-def _make_permuter(table: list[int], in_bits: int):
-    pairs = _compile_permutation(table, in_bits)
-
-    def permuter(x: int) -> int:
-        out = 0
-        for shift, mask, lut in pairs:
-            out |= lut[(x >> shift) & mask]
-        return out
-
-    permuter.pairs = pairs  # exposed so the hot loop can inline the lookups
-    return permuter
+def _apply_luts(luts, x: int) -> int:
+    out = 0
+    for shift, mask, lut in luts:
+        out |= lut[(x >> shift) & mask]
+    return out
 
 
-# Fast permutation functions (identical results to permute_bitwise)
-initial_permutation = _make_permuter(IP, 64)
-final_permutation = _make_permuter(FP, 64)
-expansion_permutation = _make_permuter(E, 32)
-p_box_permutation = _make_permuter(P, 32)
-permuted_choice_1 = _make_permuter(PC1, 64)
-permuted_choice_2 = _make_permuter(PC2, 56)
+# Lookup tables for each permutation, built once when the module is loaded
+IP_LUT = _compile_permutation(IP, 64)
+FP_LUT = _compile_permutation(FP, 64)
+E_LUT = _compile_permutation(E, 32)
+P_LUT = _compile_permutation(P, 32)
+PC1_LUT = _compile_permutation(PC1, 64)
+PC2_LUT = _compile_permutation(PC2, 56)
 
 
-#  S-box substitution
+# Fast permutation functions (same results as permute_bitwise)
+def initial_permutation(x: int) -> int:
+    return _apply_luts(IP_LUT, x)
+
+
+def final_permutation(x: int) -> int:
+    return _apply_luts(FP_LUT, x)
+
+
+def expansion_permutation(x: int) -> int:
+    return _apply_luts(E_LUT, x)
+
+
+def p_box_permutation(x: int) -> int:
+    return _apply_luts(P_LUT, x)
+
+
+def permuted_choice_1(x: int) -> int:
+    return _apply_luts(PC1_LUT, x)
+
+
+def permuted_choice_2(x: int) -> int:
+    return _apply_luts(PC2_LUT, x)
+
+
+# S-box substitution
 
 def _flatten_sbox(box):
     """Index an S-box directly by its 6-bit input b1..b6.
@@ -242,7 +259,7 @@ def sbox_substitution(x48: int) -> int:
     return out
 
 
-#  Round function f and key schedule
+# Round function f and key schedule
 
 def feistel_f(r32: int, subkey48: int) -> int:
     """DES round function f(R, K) = P( S( E(R) XOR K ) )."""
@@ -270,7 +287,7 @@ def key_schedule(key64: int) -> list[int]:
     return subkeys
 
 
-#  Block encryption / decryption
+# Block encryption / decryption
 
 def des_block(block64: int, subkeys: list[int]) -> int:
     """Run one 64-bit block through DES with the given subkey order.
@@ -299,7 +316,7 @@ def des_block_trace(block64: int, subkeys: list[int]) -> list[tuple]:
     return rows
 
 
-#  Fast bulk path (same algorithm, lookups inlined for speed in CPython)
+# Fast bulk path (same algorithm, lookups inlined for speed in CPython)
 
 def _crypt_blocks(data: bytes, subkeys: list[int]) -> bytes:
     """Process len(data)/8 blocks in ECB order. Used by encrypt()/decrypt().
@@ -307,10 +324,10 @@ def _crypt_blocks(data: bytes, subkeys: list[int]) -> bytes:
     This is des_block() with the permuter calls unrolled so that Python does
     not pay a function call per lookup. It is verified against des_block().
     """
-    (ip0, ip1, ip2, ip3, ip4, ip5, ip6, ip7) = [p[2] for p in initial_permutation.pairs]
-    (fp0, fp1, fp2, fp3, fp4, fp5, fp6, fp7) = [p[2] for p in final_permutation.pairs]
-    (e0, e1, e2, e3) = [p[2] for p in expansion_permutation.pairs]
-    (p0, p1, p2, p3) = [p[2] for p in p_box_permutation.pairs]
+    (ip0, ip1, ip2, ip3, ip4, ip5, ip6, ip7) = [p[2] for p in IP_LUT]
+    (fp0, fp1, fp2, fp3, fp4, fp5, fp6, fp7) = [p[2] for p in FP_LUT]
+    (e0, e1, e2, e3) = [p[2] for p in E_LUT]
+    (p0, p1, p2, p3) = [p[2] for p in P_LUT]
     s1, s2, s3, s4, s5, s6, s7, s8 = S_FLAT
 
     out = bytearray(len(data))
@@ -342,7 +359,7 @@ def _crypt_blocks(data: bytes, subkeys: list[int]) -> bytes:
     return bytes(out)
 
 
-#  Public API: byte strings, ECB mode, PKCS#7 padding
+# Public API: byte strings, ECB mode, PKCS#7 padding
 
 BLOCK_SIZE = 8
 
@@ -360,7 +377,7 @@ def pkcs7_unpad(data: bytes, block: int = BLOCK_SIZE) -> bytes:
 
 
 class DES:
-    """DES in ECB mode. `key` is 8 bytes (parity bits are ignored)."""
+    """DES in ECB mode. The key is 8 bytes (parity bits are ignored)."""
 
     def __init__(self, key: bytes):
         if len(key) != 8:
@@ -387,7 +404,7 @@ class DES:
         return pkcs7_unpad(data) if pad else data
 
 
-#  Self test
+# Self test
 
 def self_test() -> None:
     import os

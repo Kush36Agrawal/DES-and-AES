@@ -103,14 +103,14 @@ def main():
 
     with open("results_table.md", "w") as f:
         f.write("| Size | Bytes | Blocks | Our time (s) | Our throughput (MB/s) | "
-                "Our time/block (µs) | Library time (s) | Library throughput (MB/s) | "
-                "Library time/block (µs) | Library speed-up | Same ciphertext |\n")
+                "Our time/block (us) | Library time (s) | Library throughput (MB/s) | "
+                "Library time/block (us) | Library speed-up | Same ciphertext |\n")
         f.write("|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|:-:|\n")
         for r in rows:
             f.write(f"| 2^{r['exp']} | {r['bytes']:,} | {r['blocks']:,} | {r['ours_s']:.4f} | "
                     f"{r['ours_MBps']:.3f} | {r['ours_us_per_block']:.2f} | {r['lib_s']:.6f} | "
-                    f"{r['lib_MBps']:.1f} | {r['lib_us_per_block']:.4f} | {r['speedup']:.0f}× | "
-                    f"{'✔' if r['match'] else '✘'} |\n")
+                    f"{r['lib_MBps']:.1f} | {r['lib_us_per_block']:.4f} | {r['speedup']:.0f}x | "
+                    f"{'yes' if r['match'] else 'no'} |\n")
 
     make_plots(rows)
     print("Wrote results.csv, results_table.md, plot_time.png, plot_throughput.png")
@@ -121,7 +121,7 @@ def make_plots(rows):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    OURS, LIB = "#257de0", "#f47230"          # categorical slots 1 and 2
+    OURS, LIB = "#257de0", "#f47230"          # blue and orange
     INK, INK2, GRID = "#1f1f1f", "#6b6b6b", "#e6e6e6"
     x = [r["bytes"] for r in rows]
 
